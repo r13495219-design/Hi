@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAHID FERRIER · Work & Bill Manager</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+:root{
+  --bg:#0a1628;--panel:#132a45;--line:#1e4d7b;--txt:#e8f4ff;--muted:#7fb3d5;
+  --accent:#00b4d8;--accent2:#0077b6;--success:#06d6a0;--danger:#ef476f;
+}
+body{
+  min-height:100vh;padding:18px 10px 35px;color:var(--txt);
+  background:radial-gradient(ellipse at 0% 0%,#1a3a5c 0,transparent 40%),
+             radial-gradient(ellipse at 100% 100%,#0d2d4a 0,transparent 40%),
+             var(--bg);
+}
+.container{max-width:1000px;margin:auto;background:linear-gradient(160deg,#132a45,#0a1628);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 25px 65px #0009}
+header{text-align:center;margin-bottom:20px}
+header h1{font-size:clamp(22px,4vw,30px);margin:8px 0;background:linear-gradient(90deg,#00b4d8,#90e0ef);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+header p{font-size:12px;letter-spacing:2px;color:var(--muted)}
+nav{display:flex;gap:9px;margin:20px 0;flex-wrap:wrap}
+nav button{flex:1;min-width:100px}
+button{border:0;border-radius:11px;padding:12px 15px;background:linear-gradient(145deg,var(--accent),var(--accent2));color:#fff;font-weight:700;cursor:pointer;transition:.2s}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 16px #00b4d855}
+button.secondary{background:linear-gradient(145deg,#2c4a6e,#1a3550)}
+button.green{background:linear-gradient(145deg,var(--success),#059669)}
+button.danger{background:linear-gradient(145deg,var(--danger),#c9184a);padding:8px 10px}
+button.active{outline:2px solid #90e0ef;outline-offset:2px}
+.page{display:none}.page.active{display:block}
+h2{font-size:21px;margin:8px 0 16px;color:#90e0ef}
+h3{font-size:14px;color:#90e0ef;margin:14px 0 9px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:13px;margin-bottom:15px}
+label{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:#0a1a2e;color:var(--txt);font-size:15px;outline:none;transition:.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #00b4d833}
+input[type=date]{color-scheme:dark}
+textarea{resize:vertical;min-height:80px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:12px;margin:20px 0}
+.stat{padding:16px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#1a3550,#0f2438);text-align:center}
+.stat small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase}
+.stat strong{display:block;font-size:23px;color:#90e0ef;margin-top:7px;overflow-wrap:anywhere}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin:12px 0}
+table{width:100%;border-collapse:collapse;background:#0f2438;min-width:570px}
+th,td{padding:11px 9px;text-align:left;border-bottom:1px solid #ffffff16;font-size:13px;white-space:nowrap}
+th{background:#1a3550;color:#90e0ef;text-transform:uppercase;font-size:10px;font-weight:700}
+.empty{text-align:center;color:var(--muted);padding:22px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin:14px 0}
+.actions button{flex:1;min-width:130px}
+.panel{padding:16px;border:1px solid var(--line);border-radius:15px;background:#0f2438;margin:15px 0}
+
+/* PROFESSIONAL BILL PREVIEW */
+.bill-preview{background:#fff;color:#1a1a1a;border-radius:10px;padding:0;margin:18px auto;max-width:800px;box-shadow:0 10px 40px #0008;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif}
+.bill-preview *{color:#1a1a1a}
+.bp-header{background:linear-gradient(135deg,#0077b6,#00b4d8);color:#fff!important;padding:25px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}
+.bp-header *{color:#fff!important}
+.bp-header h2{font-size:24px;margin:0;letter-spacing:1px;font-weight:700}
+.bp-header .sub{font-size:12px;opacity:.9;margin-top:3px;letter-spacing:1.5px}
+.bp-header .inv-title{font-size:32px;font-weight:800;letter-spacing:3px;text-align:right;line-height:1}
+.bp-header .inv-meta{font-size:12px;text-align:right;margin-top:6px;line-height:1.6;opacity:.95}
+.bp-body{padding:24px 28px}
+.bp-section-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:#0077b6!important;border-bottom:2px solid #00b4d8;padding-bottom:5px;margin-bottom:10px}
+.bp-info-row{display:flex;gap:30px;flex-wrap:wrap;margin-bottom:20px}
+.bp-info-block{flex:1;min-width:200px}
+.bp-info-block p{font-size:13px;line-height:1.7;margin:2px 0}
+.bp-work{background:#f0f8fc;border-left:4px solid #00b4d8;border-radius:6px;padding:14px 16px;margin:15px 0}
+.bp-work .label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#0077b6!important;margin-bottom:6px}
+.bp-work .content{font-size:14px;line-height:1.6;white-space:pre-wrap;color:#222!important}
+.bp-amount-box{background:linear-gradient(135deg,#0077b6,#00b4d8);color:#fff!important;padding:18px 24px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;margin:18px 0;flex-wrap:wrap;gap:10px}
+.bp-amount-box *{color:#fff!important}
+.bp-amount-box .lbl{font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase;opacity:.9}
+.bp-amount-box .amt{font-size:28px;font-weight:800;letter-spacing:1px}
+.bp-notes{background:#fffbe6;border-left:4px solid #ffd166;border-radius:6px;padding:12px 16px;margin:15px 0;font-size:13px;line-height:1.6}
+.bp-notes .label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#8a6d00!important;margin-bottom:4px}
+.bp-sign-area{display:flex;justify-content:space-between;gap:30px;margin-top:50px;padding-top:20px;border-top:1px dashed #ccc}
+.bp-sign-box{flex:1;text-align:center;min-width:150px}
+.bp-sign-line{height:70px;border-bottom:1.5px solid #333;margin-bottom:8px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px}
+.bp-sign-line img{max-width:140px;max-height:65px;object-fit:contain}
+.bp-sign-cursive{font-family:'Brush Script MT',cursive;font-size:28px;color:#0077b6!important;padding-bottom:5px}
+.bp-sign-box .role{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#555!important}
+.bp-footer{background:#f0f8fc;padding:14px 28px;text-align:center;font-size:11px;color:#666!important;border-top:1px solid #d0e4ee;letter-spacing:.5px}
+.bp-footer b{color:#0077b6!important}
+
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:linear-gradient(145deg,#00b4d8,#0077b6);color:white;padding:12px 22px;border-radius:30px;display:none;z-index:20;box-shadow:0 10px 30px #0008;font-weight:600}
+@media(max-width:560px){
+  .container{padding:14px}
+  .bp-header{padding:18px;flex-direction:column;text-align:center}
+  .bp-header .inv-title,.bp-header .inv-meta{text-align:center}
+  .bp-body{padding:18px}
+  .bp-sign-area{flex-direction:column;gap:30px;margin-top:35px}
+}
+@media print{
+ body{background:#fff!important;padding:0!important;color:#111!important}
+ .container{max-width:none;border:0;box-shadow:none;background:#fff;padding:0}
+ header,nav,.page:not(.active),.no-print,#toast{display:none!important}
+ #billPage{display:block!important}
+ .bill-preview{display:block!important;margin:0;max-width:none;box-shadow:none;border-radius:0}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<div style="font-size:35px">🐎</div>
+<h1>NAHID FERRIER</h1>
+<p>WORK TRACKER · BILL MANAGER</p>
+</header>
+
+<nav class="no-print">
+<button class="active" data-page="trackerPage">Work Tracker</button>
+<button data-page="billPage">Create Bill</button>
+<button data-page="historyPage">Bill History</button>
+</nav>
+
+<!-- ========== WORK TRACKER ========== -->
+<section class="page active" id="trackerPage">
+<h2>Work Tracker</h2>
+<div class="grid">
+<div><label>Gora Name</label><select id="horseName"><option value="">Select Name</option></select></div>
+<div><label>Foot</label><select id="foot"><option value="">Select Foot</option><option value="2">2 Foot</option><option value="4">4 Foot</option></select></div>
+<div><label>Paisa (₹)</label><input type="number" id="paisa" placeholder="Amount" min="0"></div>
+<div><label>Date</label><input type="date" id="workDate"></div>
+</div>
+<div class="stat">
+<small>Automatic Total</small>
+<strong id="workCalculation">₹0</strong>
+</div>
+<button id="addWork" style="width:100%;margin-top:12px">➕ Add Work Entry</button>
+
+<div class="summary">
+<div class="stat"><small>Total Paisa</small><strong id="workTotal">₹0</strong></div>
+<div class="stat"><small>Entries</small><strong id="workCount">0</strong></div>
+<div class="stat"><small>2 Foot</small><strong id="foot2Count">0</strong></div>
+<div class="stat"><small>4 Foot</small><strong id="foot4Count">0</strong></div>
+</div>
+<div class="table-wrap"><table>
+<thead><tr><th>Date</th><th>Name</th><th>Foot</th><th>Rate</th><th>Total</th><th>Action</th></tr></thead>
+<tbody id="workRows"></tbody>
+</table></div>
+<div class="empty" id="workEmpty">No work entries yet.</div>
+<div class="actions"><button class="secondary" id="workReport">🖨️ Print Work Report</button></div>
+</section>
+
+<!-- ========== CREATE BILL ========== -->
+<section class="page" id="billPage">
+<h2>Create Bill</h2>
+
+<div class="panel">
+<div class="grid">
+  <div>
+    <label>Bill ID (Automatic)</label>
+    <input id="billId" readonly style="background:#0a1a2e;color:#90e0ef;font-weight:bold">
+  </div>
+  <div>
+    <label>Date *</label>
+    <input id="billDate" type="date">
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <label>Customer Name *</label>
+    <input id="customerName" placeholder="Customer ka naam likhein" autocomplete="off">
+  </div>
+</div>
+
+<div class="grid">
+  <div style="grid-column:1/-1">
+    <label>Kaam ka Para (Work Description) *</label>
+    <textarea id="workDesc" placeholder="Kaam ka detail likhein...&#10;Jaise: 2 foot trimming, shoeing, etc."></textarea>
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <label>Paisa (₹) *</label>
+    <input id="paisaBill" type="number" min="0" placeholder="Amount likhein">
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <label>Sign (Type karein)</label>
+    <input id="signText" placeholder="Signature text (naam likhein)" autocomplete="off">
+  </div>
+  <div>
+    <label>Sign Image (Optional)</label>
+    <input id="signFile" type="file" accept="image/*">
+  </div>
+</div>
+
+<div class="grid">
+  <div style="grid-column:1/-1">
+    <label>More (Extra Notes - Optional)</label>
+    <textarea id="moreNotes" placeholder="Koi extra note likhein..." style="min-height:60px"></textarea>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="green" id="saveBill">💾 Save Bill</button>
+  <button class="secondary" id="clearForm" type="button">Clear</button>
+</div>
+</div>
+
+<!-- BILL PREVIEW -->
+<h3 style="margin-top:25px">Bill Preview</h3>
+<div class="bill-preview" id="billPreview">
+  <div class="bp-header">
+    <div>
+      <h2>NAHID FERRIER</h2>
+      <div class="sub">HORSE FERRIER SERVICES</div>
+    </div>
+    <div>
+      <div class="inv-title">INVOICE</div>
+      <div class="inv-meta">
+        <div><b>ID:</b> <span id="previewBillId">—</span></div>
+        <div><b>Date:</b> <span id="previewDate">—</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="bp-body">
+    <div class="bp-section-title">Bill To</div>
+    <div class="bp-info-row">
+      <div class="bp-info-block"><p><b>Customer:</b> <span id="previewCustomer">—</span></p></div>
+    </div>
+    <div class="bp-section-title">Work Details</div>
+    <div class="bp-work">
+      <div class="label">Description</div>
+      <div class="content" id="previewWorkDesc">Kaam ka description yahan dikhega</div>
+    </div>
+    <div class="bp-amount-box">
+      <span class="lbl">Total Amount</span>
+      <span class="amt" id="previewPaisa">₹0</span>
+    </div>
+    <div id="previewMoreBox" class="bp-notes" style="display:none">
+      <div class="label">Notes</div>
+      <div id="previewMore"></div>
+    </div>
+    <div class="bp-sign-area">
+      <div class="bp-sign-box">
+        <div class="bp-sign-line">
+          <div id="signArea"></div>
+          <div class="bp-sign-cursive" id="signTextView"></div>
+        </div>
+        <div class="role">Authorized Signature</div>
+      </div>
+      <div class="bp-sign-box">
+        <div class="bp-sign-line"></div>
+        <div class="role">Customer Signature</div>
+      </div>
+    </div>
+  </div>
+  <div class="bp-footer">
+    Thank you for your business! · <b>NAHID FERRIER</b> · Horse Ferrier Services
+  </div>
+</div>
+
+<div class="actions no-print">
+  <button class="green" id="downloadPdf">📄 Download PDF</button>
+  <button class="secondary" id="printBill">🖨️ Print</button>
+</div>
+</section>
+
+<!-- ========== BILL HISTORY ========== -->
+<section class="page" id="historyPage">
+<h2>Bill History</h2>
+<div class="grid no-print">
+<div>
+  <label>Search (Customer / Bill ID)</label>
+  <input id="historySearch" placeholder="Search...">
+</div>
+</div>
+<div class="summary">
+<div class="stat"><small>Total Bills</small><strong id="historyCount">0</strong></div>
+<div class="stat"><small>Total Amount</small><strong id="historyTotal">₹0</strong></div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Bill ID</th><th>Date</th><th>Customer</th><th>Kaam</th><th>Paisa</th><th>Action</th></tr></thead>
+<tbody id="historyRows"></tbody>
+</table>
+</div>
+<div class="empty" id="historyEmpty">No bills saved yet.</div>
+</section>
+</div>
+<div id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const KEY='nahid_ferrier_v5';
+const NAMES=['ADVAIT','ANDRE','BASHIR','GARFUNKLE','LA FLEURIERE','MENLO PARK','YALI','RAMIEL','SECRET SAINT','SHARANGA','TURIYA','BIG BACHCHA','SMALL BACHCHA','NEW ONE'];
+
+let bills=[],work=[],signData='',editingId=null;
+
+try{
+  const saved=JSON.parse(localStorage.getItem(KEY)||'{}');
+  bills=Array.isArray(saved.bills)?saved.bills:[];
+  work=Array.isArray(saved.work)?saved.work:[];
+  signData=saved.signature||'';
+}catch(e){}
+
+function persist(){
+  try{localStorage.setItem(KEY,JSON.stringify({bills,work,signature:signData}));}
+  catch(e){toast('Storage full!');}
+}
+function toast(msg){
+  const t=$('toast');t.textContent=msg;t.style.display='block';
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>t.style.display='none',2400);
+}
+function today(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function money(n){return '₹'+(Number(n)||0).toLocaleString('en-IN',{maximumFractionDigits:2});}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtDate(s){
+  if(!s)return '—';
+  const d=new Date(s+'T00:00:00');
+  return isNaN(d)?s:d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'});
+}
+function switchPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));
+  if(id==='historyPage')renderHistory();
+  if(id==='trackerPage')renderWork();
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
+
+/* ===== GORA NAMES DROPDOWN ===== */
+NAMES.forEach(n=>{
+  const o=document.createElement('option');
+  o.value=n; o.textContent=n;
+  $('horseName').appendChild(o);
+});
+
+/* ========== WORK TRACKER ========== */
+function workCalculation(){ return +$('paisa').value||0; }
+function updateWorkCalc(){ $('workCalculation').textContent=money(workCalculation()); }
+$('paisa').addEventListener('input',updateWorkCalc);
+
+function renderWork(){
+  const rows=$('workRows'); rows.innerHTML='';
+  const sorted=[...work].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  sorted.forEach(e=>{
+    const tr=document.createElement('tr');
+    [fmtDate(e.date),e.name,(e.foot||0)+' Foot',money(e.paisa),money(e.paisa)].forEach(v=>{
+      const td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
+    });
+    const td=document.createElement('td');
+    const btn=document.createElement('button');
+    btn.className='danger'; btn.textContent='Delete';
+    btn.onclick=()=>{
+      if(confirm('Delete this entry?')){
+        work=work.filter(x=>x.id!==e.id);
+        persist(); renderWork();
+      }
+    };
+    td.appendChild(btn); tr.appendChild(td); rows.appendChild(tr);
+  });
+  $('workEmpty').style.display=work.length?'none':'block';
+  $('workTotal').textContent=money(work.reduce((s,e)=>s+(+e.paisa||0),0));
+  $('workCount').textContent=work.length;
+  $('foot2Count').textContent=work.filter(e=>String(e.foot)==='2').length;
+  $('foot4Count').textContent=work.filter(e=>String(e.foot)==='4').length;
+}
+
+$('addWork').onclick=()=>{
+  const name=$('horseName').value;
+  const foot=+$('foot').value||0;
+  const paisa=+$('paisa').value||0;
+  const date=$('workDate').value;
+  if(!name||!date){ toast('Name aur Date zaroori hai!'); return; }
+  if(paisa<=0){ toast('Paisa likhein!'); return; }
+  work.push({id:'w-'+Date.now(),name,foot,paisa,date});
+  persist(); renderWork();
+  $('horseName').value=''; $('foot').value=''; $('paisa').value='';
+  updateWorkCalc();
+  toast('✅ Work entry added!');
+};
+
+$('workReport').onclick=()=>{
+  if(!work.length){ toast('No work entries!'); return; }
+  const rows=work.map(e=>`<tr><td>${safe(fmtDate(e.date))}</td><td>${safe(e.name)}</td><td>${e.foot} Foot</td><td>${money(e.paisa)}</td></tr>`).join('');
+  const total=work.reduce((s,e)=>s+(+e.paisa||0),0);
+  const w=window.open('','_blank');
+  if(!w){ toast('Allow pop-ups!'); return; }
+  w.document.write(`<html><head><title>Work Report</title><style>
+    body{font-family:Arial;padding:25px;color:#0a2540}
+    table{width:100%;border-collapse:collapse;margin-top:15px}
+    td,th{border:1px solid #aac;padding:10px;text-align:left}
+    th{background:#e6f4f8;color:#0a2540}
+    h2{text-align:center;color:#0077b6}
+    .total{margin-top:15px;text-align:right;font-size:18px;font-weight:bold;color:#0077b6}
+  </style></head><body>
+    <h2>🐎 NAHID FERRIER · WORK REPORT</h2>
+    <p><b>Date:</b> ${new Date().toLocaleString('en-IN')}</p>
+    <p><b>Total entries:</b> ${work.length}</p>
+    <table><tr><th>Date</th><th>Name</th><th>Foot</th><th>Rate</th></tr>${rows}</table>
+    <div class="total">Grand Total: ${money(total)}</div>
+  </body></html>`);
+  w.document.close(); w.print();
+};
+
+/* ========== BILL ========== */
+function nextBillId(){
+  const year=new Date().getFullYear();
+  const max=bills.reduce((m,b)=>{
+    const n=parseInt(String(b.id||'').split('-').pop(),10);
+    return Number.isFinite(n)?Math.max(m,n):m;
+  },0);
+  return 'NF-'+year+'-'+String(max+1).padStart(4,'0');
+}
+
+function updatePreview(){
+  $('previewBillId').textContent=$('billId').value||'—';
+  $('previewDate').textContent=fmtDate($('billDate').value);
+  $('previewCustomer').textContent=$('customerName').value.trim()||'—';
+  $('previewWorkDesc').textContent=$('workDesc').value.trim()||'Kaam ka description yahan dikhega';
+  $('previewPaisa').textContent=money($('paisaBill').value);
+  const more=$('moreNotes').value.trim();
+  if(more){ $('previewMore').textContent=more; $('previewMoreBox').style.display='block'; }
+  else { $('previewMoreBox').style.display='none'; }
+  $('signArea').innerHTML=signData?`<img src="${signData}" alt="Sign">`:'';
+  $('signTextView').textContent=$('signText').value.trim()||'';
+}
+
+['customerName','workDesc','paisaBill','moreNotes','signText','billDate'].forEach(id=>{
+  $(id).addEventListener('input',updatePreview);
+  $(id).addEventListener('change',updatePreview);
+});
+
+function resetForm(){
+  editingId=null;
+  $('billId').value=nextBillId();
+  $('customerName').value='';
+  $('workDesc').value='';
+  $('paisaBill').value='';
+  $('moreNotes').value='';
+  $('signText').value='';
+  $('billDate').value=today();
+  $('saveBill').textContent='💾 Save Bill';
+  updatePreview();
+}
+$('clearForm').onclick=resetForm;
+
+$('saveBill').onclick=()=>{
+  const customer=$('customerName').value.trim();
+  const workDesc=$('workDesc').value.trim();
+  const date=$('billDate').value;
+  const paisa=+$('paisaBill').value||0;
+  if(!customer){ toast('Customer name likhein!'); return; }
+  if(!workDesc){ toast('Kaam ka para likhein!'); return; }
+  if(!date){ toast('Date select karein!'); return; }
+  if(paisa<=0){ toast('Paisa likhein!'); return; }
+
+  const id=editingId||$('billId').value;
+  const bill={id,customer,workDesc,date,paisa,more:$('moreNotes').value.trim(),signText:$('signText').value.trim(),sign:signData,savedAt:new Date().toISOString()};
+  const index=bills.findIndex(b=>b.id===id);
+  if(index>=0) bills[index]=bill; else bills.push(bill);
+  persist(); renderHistory();
+  toast(index>=0?'✅ Bill updated!':'✅ Bill saved!');
+  editingId=null;
+  $('saveBill').textContent='💾 Save Bill';
+  $('billId').value=nextBillId();
+};
+
+/* ========== PDF ========== */
+async function generatePDF(){
+  updatePreview();
+  const billEl=$('billPreview');
+  const customer=$('customerName').value.trim();
+  if(!customer){ toast('Customer name likhein!'); return false; }
+  try{
+    const canvas=await html2canvas(billEl,{scale:2.5,backgroundColor:'#ffffff',useCORS:true});
+    const imgData=canvas.toDataURL('image/png');
+    const {jsPDF}=window.jspdf;
+    const pdf=new jsPDF('p','mm','a4');
+    const pageW=pdf.internal.pageSize.getWidth();
+    const pageH=pdf.internal.pageSize.getHeight();
+    const imgW=pageW;
+    const imgH=(canvas.height*imgW)/canvas.width;
+    let heightLeft=imgH, position=0;
+    pdf.addImage(imgData,'PNG',0,position,imgW,imgH);
+    heightLeft-=pageH;
+    while(heightLeft>0){
+      position=heightLeft-imgH;
+      pdf.addPage();
+      pdf.addImage(imgData,'PNG',0,position,imgW,imgH);
+      heightLeft-=pageH;
+    }
+    const billNo=$('billId').value||'bill';
+    const custName=customer.replace(/\s+/g,'_');
+    pdf.save(`Bill_${billNo}_${custName}.pdf`);
+    return true;
+  }catch(err){ console.error(err); return false; }
+}
+
+$('downloadPdf').onclick=async()=>{
+  toast('PDF ban raha hai...');
+  const ok=await generatePDF();
+  if(ok) toast('✅ PDF download ho gaya!');
+  else toast('PDF fail. Print try karein.');
+};
+
+$('printBill').onclick=()=>{ updatePreview(); window.print(); };
+
+/* ========== HISTORY ========== */
+function renderHistory(){
+  const q=$('historySearch').value.trim().toLowerCase();
+  const filtered=[...bills].filter(b=>(String(b.customer)+' '+String(b.id)).toLowerCase().includes(q)).sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||''));
+  $('historyRows').innerHTML='';
+  filtered.forEach(b=>{
+    const tr=document.createElement('tr');
+    [b.id,fmtDate(b.date),b.customer,(b.workDesc||'').slice(0,30)+((b.workDesc||'').length>30?'...':''),money(b.paisa)].forEach(v=>{
+      const td=document.createElement('td'); td.textContent=v; tr.appendChild(td);
+    });
+    const td=document.createElement('td');
+    const viewBtn=document.createElement('button');
+    viewBtn.className='secondary'; viewBtn.textContent='View';
+    viewBtn.onclick=()=>loadBill(b.id);
+    const pdfBtn=document.createElement('button');
+    pdfBtn.className='green'; pdfBtn.textContent='PDF';
+    pdfBtn.onclick=()=>{ loadBill(b.id); setTimeout(generatePDF,400); };
+    const delBtn=document.createElement('button');
+    delBtn.className='danger'; delBtn.textContent='Delete';
+    delBtn.onclick=()=>{
+      if(confirm('Delete bill '+b.id+'?')){
+        bills=bills.filter(x=>x.id!==b.id);
+        persist(); renderHistory(); toast('Bill deleted.');
+      }
+    };
+    td.append(viewBtn,pdfBtn,delBtn);
+    tr.appendChild(td);
+    $('historyRows').appendChild(tr);
+  });
+  $('historyEmpty').style.display=filtered.length?'none':'block';
+  $('historyCount').textContent=bills.length;
+  $('historyTotal').textContent=money(bills.reduce((s,b)=>s+(+b.paisa||0),0));
+}
+$('historySearch').addEventListener('input',renderHistory);
+
+function loadBill(id){
+  const b=bills.find(x=>x.id===id);
+  if(!b) return;
+  switchPage('billPage');
+  editingId=id;
+  $('billId').value=b.id;
+  $('customerName').value=b.customer||'';
+  $('workDesc').value=b.workDesc||'';
+  $('billDate').value=b.date||today();
+  $('paisaBill').value=b.paisa||'';
+  $('moreNotes').value=b.more||'';
+  $('signText').value=b.signText||'';
+  signData=b.sign||'';
+  $('saveBill').textContent='🔄 Update Bill';
+  updatePreview();
+}
+
+/* ========== SIGN IMAGE ========== */
+$('signFile').onchange=e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=()=>{ signData=reader.result; persist(); updatePreview(); };
+  reader.readAsDataURL(file);
+};
+
+/* ========== INIT ========== */
+$('workDate').value=today();
+$('billDate').value=today();
+$('billId').value=nextBillId();
+renderWork();
+renderHistory();
+updateWorkCalc();
+updatePreview();
+})();
+</script>
+</body>
+</html>
